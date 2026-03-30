@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAI — パーソナルトレーナー</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic',sans-serif;background:#f5f5f0;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:16px;}
+#app{display:flex;flex-direction:column;height:calc(100vh - 32px);max-width:480px;width:100%;background:#fff;border:1px solid #e5e5e0;border-radius:16px;overflow:hidden;}
+#nav{display:flex;border-bottom:1px solid #e5e5e0;background:#fff;flex-shrink:0;}
+.nav-btn{flex:1;padding:11px 4px 9px;border:none;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:#999;font-size:10px;font-family:inherit;border-bottom:2px solid transparent;transition:color .15s;}
+.nav-btn.active{color:#1D9E75;border-bottom-color:#1D9E75;}
+.nav-btn svg{width:19px;height:19px;}
+.screen{display:none;flex:1;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+.screen-body{flex:1;overflow-y:auto;padding:14px;}
+.screen-title{font-size:15px;font-weight:500;color:#111;margin-bottom:14px;}
+.section-label{font-size:11px;font-weight:500;color:#888;letter-spacing:.4px;margin-bottom:6px;}
+.card{background:#fff;border:1px solid #e5e5e0;border-radius:12px;padding:12px;margin-bottom:12px;}
+
+/* CHAT */
+#chat-header{padding:11px 14px;border-bottom:1px solid #e5e5e0;display:flex;align-items:center;gap:10px;background:#fafaf8;flex-shrink:0;}
+#chat-avatar{width:34px;height:34px;border-radius:50%;background:#1D9E75;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:500;font-size:13px;flex-shrink:0;}
+#chat-header h2{font-size:13px;font-weight:500;color:#111;}
+#chat-header p{font-size:11px;color:#888;}
+#dot{width:6px;height:6px;border-radius:50%;background:#1D9E75;display:inline-block;margin-right:3px;}
+#ctx-badge{margin:6px 12px 0;padding:5px 10px;background:rgba(29,158,117,0.08);border:1px solid rgba(29,158,117,0.25);border-radius:8px;font-size:11px;color:#0F6E56;display:none;flex-shrink:0;}
+#messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:9px;}
+.msg{display:flex;gap:7px;align-items:flex-end;}
+.msg.user{flex-direction:row-reverse;}
+.mavatar{width:24px;height:24px;border-radius:50%;background:#1D9E75;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:500;flex-shrink:0;}
+.msg.user .mavatar{background:#e8f0fe;color:#1a73e8;}
+.bubble{max-width:80%;padding:8px 12px;border-radius:14px;font-size:13px;line-height:1.6;color:#111;background:#f5f5f0;border:1px solid #e5e5e0;white-space:pre-wrap;}
+.msg.user .bubble{background:#1D9E75;color:#fff;border:none;border-bottom-right-radius:3px;}
+.msg.ai .bubble{border-bottom-left-radius:3px;}
+.typing{display:flex;gap:4px;align-items:center;padding:3px 0;}
+.typing span{width:5px;height:5px;border-radius:50%;background:#999;animation:blink 1.2s infinite;}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{opacity:.3;transform:scale(.8);}40%{opacity:1;transform:scale(1);}}
+#qbtns{padding:7px 12px;display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid #e5e5e0;flex-shrink:0;}
+.qbtn{font-size:11px;padding:5px 10px;border-radius:18px;border:1px solid #ddd;background:#fff;color:#666;cursor:pointer;font-family:inherit;}
+.qbtn:hover{background:#f5f5f0;}
+#input-area{padding:9px 12px;border-top:1px solid #e5e5e0;display:flex;gap:7px;align-items:flex-end;flex-shrink:0;}
+#user-input{flex:1;resize:none;border:1px solid #ddd;border-radius:16px;padding:8px 13px;font-size:13px;font-family:inherit;line-height:1.5;max-height:90px;min-height:36px;background:#f5f5f0;color:#111;outline:none;}
+#user-input:focus{border-color:#1D9E75;}
+#user-input::placeholder{color:#bbb;}
+#send-btn{width:36px;height:36px;border-radius:50%;border:none;background:#1D9E75;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+#send-btn:disabled{opacity:.4;cursor:not-allowed;}
+#send-btn svg{width:15px;height:15px;}
+
+/* TRAINING */
+.ex-block{background:#fafaf8;border:1px solid #e5e5e0;border-radius:10px;padding:10px;margin-bottom:10px;}
+.ex-block-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.ex-title-input{flex:1;border:none;background:transparent;font-size:13px;font-weight:500;font-family:inherit;color:#111;outline:none;}
+.ex-title-input::placeholder{color:#bbb;}
+.del-ex-btn{width:22px;height:22px;border-radius:50%;border:1px solid #ddd;background:none;cursor:pointer;color:#888;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.prev-badge{font-size:11px;color:#aaa;margin-bottom:6px;padding:4px 8px;background:#fff;border-radius:6px;border:1px solid #eee;}
+.prev-badge span{color:#888;}
+.set-header-row{display:grid;grid-template-columns:24px 1fr 1fr 1fr 22px;gap:5px;margin-bottom:3px;}
+.set-header-lbl{font-size:10px;color:#bbb;text-align:center;}
+.set-row{display:grid;grid-template-columns:24px 1fr 1fr 1fr 22px;gap:5px;align-items:center;margin-bottom:4px;}
+.set-num{font-size:11px;color:#888;text-align:center;}
+.set-input{padding:5px 6px;border:1px solid #e5e5e0;border-radius:6px;font-size:12px;font-family:inherit;background:#fff;color:#111;text-align:center;outline:none;width:100%;}
+.set-input:focus{border-color:#1D9E75;}
+.del-set-btn{width:20px;height:20px;border-radius:50%;border:1px solid #ddd;background:none;cursor:pointer;color:#888;font-size:13px;display:flex;align-items:center;justify-content:center;}
+.add-set-btn{font-size:11px;color:#1D9E75;background:none;border:none;cursor:pointer;padding:3px 0;font-family:inherit;}
+.pr-label{font-size:10px;font-weight:500;color:#1D9E75;text-align:center;}
+.up-label{font-size:10px;color:#1D9E75;text-align:center;}
+.same-label{font-size:10px;color:#ccc;text-align:center;}
+.add-ex-btn{width:100%;padding:8px;border:1px dashed #ccc;border-radius:10px;background:none;color:#888;font-size:12px;cursor:pointer;font-family:inherit;margin-bottom:10px;}
+.add-ex-btn:hover{background:#fafaf8;}
+.diary-input{width:100%;border:1px solid #e5e5e0;border-radius:8px;padding:9px;font-size:13px;font-family:inherit;background:#fafaf8;color:#111;outline:none;resize:none;line-height:1.6;}
+.diary-input:focus{border-color:#1D9E75;}
+.save-btn{width:100%;padding:9px;border:none;border-radius:10px;background:#1D9E75;color:#fff;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;margin-top:8px;}
+.save-btn:hover{opacity:.9;}
+.saved-flash{text-align:center;font-size:12px;color:#1D9E75;margin-top:6px;display:none;}
+
+/* MEAL */
+.meal-input{width:100%;border:1px solid #e5e5e0;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;background:#fafaf8;color:#111;outline:none;resize:none;}
+.meal-input:focus{border-color:#1D9E75;}
+.macro-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px;}
+.macro-card{background:#fafaf8;border-radius:10px;padding:9px;text-align:center;}
+.macro-val{font-size:17px;font-weight:500;color:#111;}
+.macro-lbl{font-size:10px;color:#888;margin-top:2px;}
+.analyze-btn{width:100%;padding:9px;border:none;border-radius:10px;background:#1D9E75;color:#fff;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;margin-top:4px;}
+.analyze-result{margin-top:12px;padding:10px;background:#fafaf8;border-radius:10px;font-size:13px;line-height:1.7;color:#111;white-space:pre-wrap;display:none;}
+
+/* PROGRESS */
+.weight-row{display:flex;gap:7px;align-items:center;margin-bottom:12px;}
+.weight-row input{flex:1;padding:8px 10px;border:1px solid #e5e5e0;border-radius:10px;font-size:13px;font-family:inherit;background:#fafaf8;color:#111;outline:none;}
+.weight-row input:focus{border-color:#1D9E75;}
+.weight-row button{padding:8px 12px;border:none;border-radius:10px;background:#1D9E75;color:#fff;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap;}
+.chart-wrap{position:relative;height:150px;margin:8px 0;}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px;}
+.stat-card{background:#fafaf8;border-radius:10px;padding:10px;}
+.stat-val{font-size:18px;font-weight:500;color:#111;}
+.stat-lbl{font-size:10px;color:#888;margin-top:2px;}
+.diff-good{color:#1D9E75;}
+.diff-bad{color:#E24B4A;}
+
+/* MEMO */
+.mtabs{display:flex;gap:5px;margin-bottom:12px;}
+.mtab{padding:5px 12px;border-radius:18px;border:1px solid #ddd;background:none;font-size:12px;color:#666;cursor:pointer;font-family:inherit;}
+.mtab.active{background:#1D9E75;color:#fff;border-color:#1D9E75;}
+.memo-section{display:none;}
+.memo-section.active{display:block;}
+.memo-area{width:100%;min-height:180px;border:1px solid #e5e5e0;border-radius:10px;padding:10px;font-size:13px;font-family:inherit;background:#fafaf8;color:#111;outline:none;resize:none;line-height:1.7;}
+.memo-area:focus{border-color:#1D9E75;}
+.gen-btn{width:100%;padding:9px;border:none;border-radius:10px;background:#1D9E75;color:#fff;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;margin-top:8px;}
+.gen-result{margin-top:10px;padding:10px;background:#fafaf8;border-radius:10px;font-size:13px;line-height:1.7;color:#111;white-space:pre-wrap;display:none;}
+.goal-input{width:100%;padding:8px 10px;border:1px solid #e5e5e0;border-radius:8px;font-size:13px;font-family:inherit;background:#fafaf8;color:#111;outline:none;margin-bottom:10px;}
+.goal-input:focus{border-color:#1D9E75;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="nav">
+    <button class="nav-btn active" onclick="showScreen('chat',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>AIコーチ
+    </button>
+    <button class="nav-btn" onclick="showScreen('meal',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg>食事
+    </button>
+    <button class="nav-btn" onclick="showScreen('training',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 5v14M18 5v14M6 12h12M3 8h3M18 8h3M3 16h3M18 16h3"/></svg>記録
+    </button>
+    <button class="nav-btn" onclick="showScreen('progress',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>進捗
+    </button>
+    <button class="nav-btn" onclick="showScreen('memo',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>メモ
+    </button>
+  </div>
+
+  <!-- CHAT -->
+  <div class="screen active" id="screen-chat">
+    <div id="chat-header">
+      <div id="chat-avatar">K</div>
+      <div><h2>KAI — パーソナルコーチ</h2><p><span id="dot"></span>あなたの記録を見ながらアドバイスします</p></div>
+    </div>
+    <div id="ctx-badge"></div>
+    <div id="messages">
+      <div class="msg ai">
+        <div class="mavatar">K</div>
+        <div class="bubble">こんにちは！KAIです💪 食事・トレーニング・体重を記録すると、その内容を踏まえてアドバイスできます。まず記録してみてください！</div>
+      </div>
+    </div>
+    <div id="qbtns">
+      <button class="qbtn" onclick="sendQ('今日の記録を見てアドバイスください')">今日の記録を見て</button>
+      <button class="qbtn" onclick="sendQ('筋トレ初心者です。何から始めればいいですか？')">初心者メニューは？</button>
+      <button class="qbtn" onclick="sendQ('モチベーションが上がらないのですが')">やる気が出ない…</button>
+    </div>
+    <div id="input-area">
+      <textarea id="user-input" placeholder="KAIに話しかける..." rows="1"></textarea>
+      <button id="send-btn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- MEAL -->
+  <div class="screen" id="screen-meal">
+    <div class="screen-body">
+      <div class="screen-title">食事記録</div>
+      <div class="macro-row">
+        <div class="macro-card"><div class="macro-val" id="m-kcal">—</div><div class="macro-lbl">kcal</div></div>
+        <div class="macro-card"><div class="macro-val" id="m-prot">—</div><div class="macro-lbl">タンパク質</div></div>
+        <div class="macro-card"><div class="macro-val" id="m-carb">—</div><div class="macro-lbl">炭水化物</div></div>
+      </div>
+      <div class="card">
+        <div style="margin-bottom:10px;"><div class="section-label">朝食</div><textarea class="meal-input" id="meal-morning" rows="2" placeholder="例：ごはん200g、卵2個、納豆1パック"></textarea></div>
+        <div style="margin-bottom:10px;"><div class="section-label">昼食</div><textarea class="meal-input" id="meal-lunch" rows="2" placeholder="例：チキンサラダ、おにぎり1個"></textarea></div>
+        <div style="margin-bottom:10px;"><div class="section-label">夕食</div><textarea class="meal-input" id="meal-dinner" rows="2" placeholder="例：鶏むね肉150g、野菜炒め、味噌汁"></textarea></div>
+        <div><div class="section-label">間食・プロテイン</div><textarea class="meal-input" id="meal-snack" rows="1" placeholder="例：プロテイン1杯、バナナ1本"></textarea></div>
+      </div>
+      <button class="analyze-btn" id="analyze-btn" onclick="analyzeMeal()">AIで栄養分析してKAIに共有する</button>
+      <div class="analyze-result" id="meal-result"></div>
+    </div>
+  </div>
+
+  <!-- TRAINING -->
+  <div class="screen" id="screen-training">
+    <div class="screen-body">
+      <div class="screen-title">トレーニング記録</div>
+      <div class="section-label" id="today-date"></div>
+      <div id="exercise-list"></div>
+      <button class="add-ex-btn" onclick="addExercise()">+ 種目を追加</button>
+      <div class="section-label" style="margin-top:4px;">今日の日記・メモ</div>
+      <textarea class="diary-input" id="diary" rows="3" placeholder="今日のコンディション、気づいたこと..."></textarea>
+      <button class="save-btn" onclick="saveTraining()">記録してKAIに共有する</button>
+      <div class="saved-flash" id="train-saved">✓ KAIに共有しました！</div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="screen" id="screen-progress">
+    <div class="screen-body">
+      <div class="screen-title">体重・進捗管理</div>
+      <div class="weight-row">
+        <input type="number" id="weight-input" placeholder="体重 (kg)" step="0.1">
+        <input type="number" id="fat-input" placeholder="体脂肪 (%)" step="0.1">
+        <button onclick="addWeight()">記録</button>
+      </div>
+      <div class="card">
+        <div class="section-label">体重の推移</div>
+        <div class="chart-wrap"><canvas id="weight-chart"></canvas></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-val" id="s-current">—</div><div class="stat-lbl">現在の体重</div></div>
+        <div class="stat-card"><div class="stat-val" id="s-start">—</div><div class="stat-lbl">開始時</div></div>
+        <div class="stat-card"><div class="stat-val" id="s-diff">—</div><div class="stat-lbl">変化</div></div>
+        <div class="stat-card"><div class="stat-val" id="s-days">0</div><div class="stat-lbl">記録日数</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEMO -->
+  <div class="screen" id="screen-memo">
+    <div class="screen-body">
+      <div class="screen-title">メモ</div>
+      <div class="mtabs">
+        <button class="mtab active" onclick="switchMemo('free',this)">フリーメモ</button>
+        <button class="mtab" onclick="switchMemo('menu',this)">メニュー作成</button>
+        <button class="mtab" onclick="switchMemo('goal',this)">目標</button>
+      </div>
+      <div class="memo-section active" id="memo-free">
+        <textarea class="memo-area" id="free-memo" placeholder="なんでも自由に...気づき、試したいこと、モチベーションになる言葉など"></textarea>
+        <button class="save-btn" onclick="flashSave('memo-saved')">保存</button>
+        <div class="saved-flash" id="memo-saved">✓ 保存しました</div>
+      </div>
+      <div class="memo-section" id="memo-menu">
+        <p style="font-size:12px;color:#888;margin-bottom:8px;">条件を入力するとAIがメニューを作成します</p>
+        <textarea class="meal-input" id="menu-req" rows="3" placeholder="例：週3回、自宅、器具なし、初心者、体重を落としたい"></textarea>
+        <button class="gen-btn" id="gen-btn" onclick="generateMenu()">AIでメニューを作成する</button>
+        <div class="gen-result" id="menu-result"></div>
+      </div>
+      <div class="memo-section" id="memo-goal">
+        <div class="section-label">目標体重</div>
+        <input class="goal-input" id="goal-weight" placeholder="例：70kg">
+        <div class="section-label">目標体脂肪率</div>
+        <input class="goal-input" id="goal-fat" placeholder="例：15%">
+        <div class="section-label">その他の目標</div>
+        <textarea class="memo-area" id="goal-memo" rows="3" placeholder="例：夏までにベンチ100kg、まず継続を優先する"></textarea>
+        <button class="save-btn" onclick="saveGoal()">目標を保存してKAIに共有する</button>
+        <div class="saved-flash" id="goal-saved">✓ KAIに共有しました</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const state = {
+  meal:{morning:'',lunch:'',dinner:'',snack:'',analysis:''},
+  training:{exercises:[],diary:''},
+  prevRecords:{
+    'ベンチプレス':[{weight:'60',reps:'10',note:''},{weight:'62.5',reps:'8',note:''},{weight:'60',reps:'8',note:''}],
+    'スクワット':[{weight:'80',reps:'10',note:''},{weight:'80',reps:'8',note:''}],
+    'デッドリフト':[{weight:'100',reps:'8',note:''}]
+  },
+  weight:[],
+  goals:{weight:'',fat:'',memo:''}
+};
+
+const SYSTEM_BASE=`あなたは「KAI」という名前のプロのパーソナルトレーナーAIです。
+キャラクター：親しみやすく励ましてくれるコーチ。専門知識を噛み砕いて話す。絵文字を適度に使う。常に日本語で返答。医療的アドバイスは避ける。`;
+
+function buildContext(){
+  const parts=[];
+  if(state.meal.analysis)parts.push('【今日の食事分析】\n'+state.meal.analysis);
+  else if(state.meal.morning||state.meal.lunch||state.meal.dinner)parts.push('【今日の食事記録】\n朝:'+(state.meal.morning||'未記録')+'\n昼:'+(state.meal.lunch||'未記録')+'\n夜:'+(state.meal.dinner||'未記録')+(state.meal.snack?'\n間食:'+state.meal.snack:''));
+  if(state.training.exercises.length){
+    const ex=state.training.exercises.map(e=>{
+      const prev=state.prevRecords[e.name];
+      const prevStr=prev?'（前回：'+prev.map((s,i)=>`${i+1}セット目 ${s.weight}kg×${s.reps}回`).join('、')+'）':'';
+      const sets=e.sets.map((s,i)=>`  ${i+1}セット目: ${s.weight||'?'}kg × ${s.reps||'?'}回`).join('\n');
+      return e.name+prevStr+'\n'+sets;
+    }).join('\n');
+    parts.push('【今日のトレーニング記録】\n'+ex+(state.training.diary?'\n日記: '+state.training.diary:''));
+  }
+  if(state.weight.length){const l=state.weight[state.weight.length-1];parts.push('【体重記録】現在: '+l.w+'kg'+(l.f?', 体脂肪: '+l.f+'%':'')+', 記録数: '+state.weight.length+'日分');}
+  if(state.goals.weight||state.goals.memo)parts.push('【目標】'+(state.goals.weight?'目標体重: '+state.goals.weight:'')+(state.goals.fat?', 体脂肪: '+state.goals.fat:'')+(state.goals.memo?'\n'+state.goals.memo:''));
+  return parts.length?'\n\n【ユーザーの記録データ】\n'+parts.join('\n\n'):'';
+}
+
+function updateCtxBadge(){
+  const badge=document.getElementById('ctx-badge');
+  const parts=[];
+  if(state.meal.morning||state.meal.lunch||state.meal.dinner||state.meal.analysis)parts.push('食事');
+  if(state.training.exercises.length)parts.push('トレーニング');
+  if(state.weight.length)parts.push('体重');
+  if(state.goals.weight||state.goals.memo)parts.push('目標');
+  if(parts.length){badge.textContent='記録あり：'+parts.join('・')+'をKAIが把握しています';badge.style.display='block';}
+  else badge.style.display='none';
+}
+
+function showScreen(id,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='progress')setTimeout(initChart,100);
+}
+
+const history=[];
+const inputEl=document.getElementById('user-input');
+const sendBtn=document.getElementById('send-btn');
+const messagesEl=document.getElementById('messages');
+inputEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
+inputEl.addEventListener('input',()=>{inputEl.style.height='auto';inputEl.style.height=Math.min(inputEl.scrollHeight,90)+'px';});
+function sendQ(t){inputEl.value=t;sendMessage();}
+function addBubble(role,text){
+  const d=document.createElement('div');d.className='msg '+role;
+  const av=document.createElement('div');av.className='mavatar';av.textContent=role==='ai'?'K':'あ';
+  const b=document.createElement('div');b.className='bubble';b.textContent=text;
+  if(role==='user'){d.appendChild(b);d.appendChild(av);}else{d.appendChild(av);d.appendChild(b);}
+  messagesEl.appendChild(d);messagesEl.scrollTop=messagesEl.scrollHeight;
+}
+function showTyping(){const d=document.createElement('div');d.className='msg ai';d.id='typing';const av=document.createElement('div');av.className='mavatar';av.textContent='K';const b=document.createElement('div');b.className='bubble';b.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';d.appendChild(av);d.appendChild(b);messagesEl.appendChild(d);messagesEl.scrollTop=messagesEl.scrollHeight;}
+function removeTyping(){const e=document.getElementById('typing');if(e)e.remove();}
+async function sendMessage(){
+  const text=inputEl.value.trim();if(!text)return;
+  inputEl.value='';inputEl.style.height='auto';sendBtn.disabled=true;
+  addBubble('user',text);history.push({role:'user',content:text});showTyping();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:SYSTEM_BASE+buildContext(),messages:history})});
+    const data=await res.json();const reply=data.content?.[0]?.text||'もう一度お試しください。';
+    removeTyping();addBubble('ai',reply);history.push({role:'assistant',content:reply});
+  }catch(e){removeTyping();addBubble('ai','エラーが発生しました。');}
+  sendBtn.disabled=false;
+}
+
+document.getElementById('today-date').textContent=new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+
+function prevSummary(name){
+  const prev=state.prevRecords[name];
+  if(!prev||!prev.length)return null;
+  const parts=prev.map((s,i)=>`${i+1}本目 ${s.weight}kg×${s.reps}回`).join(' / ');
+  return{text:parts,maxW:Math.max(...prev.map(s=>parseFloat(s.weight)||0))};
+}
+function isPR(ei,si){const ex=state.training.exercises[ei];const prev=state.prevRecords[ex.name];if(!prev)return false;const curW=parseFloat(ex.sets[si].weight)||0;return curW>Math.max(...prev.map(s=>parseFloat(s.weight)||0));}
+function isUp(ei,si){const ex=state.training.exercises[ei];const prev=state.prevRecords[ex.name];if(!prev||si>=prev.length)return false;return(parseFloat(ex.sets[si].weight)||0)>(parseFloat(prev[si].weight)||0)&&!isPR(ei,si);}
+
+function renderExercises(){
+  const list=document.getElementById('exercise-list');list.innerHTML='';
+  state.training.exercises.forEach((ex,ei)=>{
+    const block=document.createElement('div');block.className='ex-block';
+    const ps=prevSummary(ex.name);
+    const prevHTML=ps?`<div class="prev-badge">前回：<span>${ps.text}</span></div>`:(ex.name?`<div class="prev-badge" style="color:#ccc">前回の記録なし</div>`:'');
+    let setsHTML=`<div class="set-header-row"><div class="set-header-lbl"></div><div class="set-header-lbl">重量(kg)</div><div class="set-header-lbl">回数</div><div class="set-header-lbl">メモ</div><div></div></div>`;
+    ex.sets.forEach((s,si)=>{
+      const pr=isPR(ei,si);const up=isUp(ei,si);
+      const ind=pr?`<div class="pr-label">PR!</div>`:up?`<div class="up-label">↑</div>`:`<div class="same-label">—</div>`;
+      setsHTML+=`<div class="set-row"><div class="set-num">${si+1}</div><input class="set-input" placeholder="kg" value="${s.weight}" oninput="updateSet(${ei},${si},'weight',this.value);renderExercises();"><input class="set-input" placeholder="回" value="${s.reps}" oninput="updateSet(${ei},${si},'reps',this.value);"><input class="set-input" placeholder="補足" value="${s.note||''}" oninput="updateSet(${ei},${si},'note',this.value);"><button class="del-set-btn" onclick="delSet(${ei},${si})">×</button></div>${ind}`;
+    });
+    block.innerHTML=`<div class="ex-block-header"><input class="ex-title-input" placeholder="種目名" value="${ex.name}" oninput="updateExName(${ei},this.value);renderExercises();"><button class="del-ex-btn" onclick="delExercise(${ei})">×</button></div>${prevHTML}${setsHTML}<button class="add-set-btn" onclick="addSet(${ei})">+ セットを追加</button>`;
+    list.appendChild(block);
+  });
+}
+function addExercise(){state.training.exercises.push({name:'',sets:[{weight:'',reps:'',note:''}]});renderExercises();}
+function delExercise(i){state.training.exercises.splice(i,1);renderExercises();}
+function updateExName(i,v){state.training.exercises[i].name=v;}
+function addSet(i){state.training.exercises[i].sets.push({weight:'',reps:'',note:''});renderExercises();}
+function delSet(ei,si){if(state.training.exercises[ei].sets.length>1){state.training.exercises[ei].sets.splice(si,1);renderExercises();}}
+function updateSet(ei,si,key,v){state.training.exercises[ei].sets[si][key]=v;}
+function saveTraining(){
+  state.training.diary=document.getElementById('diary').value;
+  state.training.exercises.forEach(ex=>{if(ex.name&&ex.sets.some(s=>s.weight||s.reps))state.prevRecords[ex.name]=ex.sets.map(s=>({weight:s.weight,reps:s.reps,note:s.note}));});
+  updateCtxBadge();const el=document.getElementById('train-saved');el.style.display='block';setTimeout(()=>el.style.display='none',2000);renderExercises();
+}
+state.training.exercises=[{name:'ベンチプレス',sets:[{weight:'',reps:'',note:''}]},{name:'スクワット',sets:[{weight:'',reps:'',note:''}]},{name:'デッドリフト',sets:[{weight:'',reps:'',note:''}]}];
+renderExercises();
+
+async function analyzeMeal(){
+  const morning=document.getElementById('meal-morning').value;const lunch=document.getElementById('meal-lunch').value;const dinner=document.getElementById('meal-dinner').value;const snack=document.getElementById('meal-snack').value;
+  if(!morning&&!lunch&&!dinner){alert('食事内容を入力してください');return;}
+  state.meal.morning=morning;state.meal.lunch=lunch;state.meal.dinner=dinner;state.meal.snack=snack;
+  const btn=document.getElementById('analyze-btn');btn.textContent='分析中...';btn.disabled=true;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:700,system:'栄養と筋トレの専門家。食事分析を日本語で簡潔に。必ずkcal数値とタンパク質g・炭水化物gを含める。',messages:[{role:'user',content:`食事分析:\n朝:${morning||'なし'}\n昼:${lunch||'なし'}\n夜:${dinner||'なし'}\n間食:${snack||'なし'}\n推定カロリー・PFC・アドバイス3点`}]})});
+    const data=await res.json();const result=data.content?.[0]?.text||'分析できませんでした。';
+    state.meal.analysis=result;const el=document.getElementById('meal-result');el.textContent=result;el.style.display='block';
+    const km=result.match(/(\d{3,4})\s*kcal/);const pm=result.match(/タンパク質[：:]\s*(\d+)/);const cm=result.match(/炭水化物[：:]\s*(\d+)/);
+    if(km)document.getElementById('m-kcal').textContent=km[1];if(pm)document.getElementById('m-prot').textContent=pm[1]+'g';if(cm)document.getElementById('m-carb').textContent=cm[1]+'g';
+    updateCtxBadge();
+  }catch(e){document.getElementById('meal-result').textContent='エラーが発生しました。';}
+  btn.textContent='AIで栄養分析してKAIに共有する';btn.disabled=false;
+}
+
+let weightChart=null;
+function initChart(){
+  if(weightChart){weightChart.update();return;}
+  const ctx=document.getElementById('weight-chart').getContext('2d');
+  weightChart=new Chart(ctx,{type:'line',data:{labels:state.weight.length?state.weight.map(d=>d.date):['記録なし'],datasets:[{label:'体重(kg)',data:state.weight.length?state.weight.map(d=>d.w):[null],borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.07)',borderWidth:2,pointBackgroundColor:'#1D9E75',pointRadius:4,tension:.3,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:11}}},x:{grid:{display:false},ticks:{font:{size:11}}}}}});
+}
+function addWeight(){
+  const w=parseFloat(document.getElementById('weight-input').value);const f=parseFloat(document.getElementById('fat-input').value)||null;
+  if(!w){alert('体重を入力してください');return;}
+  const date=new Date().toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'});
+  state.weight.push({date,w,f});updateStats();updateCtxBadge();
+  if(weightChart){weightChart.data.labels=state.weight.map(d=>d.date);weightChart.data.datasets[0].data=state.weight.map(d=>d.w);weightChart.update();}
+  document.getElementById('weight-input').value='';document.getElementById('fat-input').value='';
+}
+function updateStats(){
+  if(!state.weight.length)return;
+  const cur=state.weight[state.weight.length-1].w;const start=state.weight[0].w;const diff=(cur-start).toFixed(1);
+  document.getElementById('s-current').textContent=cur+'kg';document.getElementById('s-start').textContent=start+'kg';
+  const el=document.getElementById('s-diff');el.textContent=(diff>0?'+':'')+diff+'kg';el.className='stat-val '+(parseFloat(diff)<=0?'diff-good':'diff-bad');
+  document.getElementById('s-days').textContent=state.weight.length;
+}
+
+function switchMemo(tab,btn){document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.memo-section').forEach(s=>s.classList.remove('active'));btn.classList.add('active');document.getElementById('memo-'+tab).classList.add('active');}
+function flashSave(id){const el=document.getElementById(id);el.style.display='block';setTimeout(()=>el.style.display='none',2000);}
+function saveGoal(){state.goals.weight=document.getElementById('goal-weight').value;state.goals.fat=document.getElementById('goal-fat').value;state.goals.memo=document.getElementById('goal-memo').value;updateCtxBadge();flashSave('goal-saved');}
+async function generateMenu(){
+  const req=document.getElementById('menu-req').value.trim();if(!req){alert('条件を入力してください');return;}
+  const btn=document.getElementById('gen-btn');btn.textContent='作成中...';btn.disabled=true;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:'プロのパーソナルトレーナー。条件に合ったトレーニングメニューを日本語で作成。曜日ごとに種目・セット数・回数を具体的に。',messages:[{role:'user',content:req+'のメニューを作成してください。'}]})});
+    const data=await res.json();const result=data.content?.[0]?.text||'作成できませんでした。';
+    const el=document.getElementById('menu-result');el.textContent=result;el.style.display='block';
+  }catch(e){document.getElementById('menu-result').textContent='エラーが発生しました。';}
+  btn.textContent='AIでメニューを作成する';btn.disabled=false;
+}
+</script>
+</body>
+</html>
